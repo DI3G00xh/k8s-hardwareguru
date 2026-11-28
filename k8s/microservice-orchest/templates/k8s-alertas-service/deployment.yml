@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: k8s-alertas-service
+  name: k8s-alertas-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-alertas-service
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: k8s-alertas-service
+    spec:
+      containers:
+      - image: hardwareguru-alerts-service-alerts-api:latest
+        name: hardwareguru-alerts-service-alerts-api
+        resources: {}
+status: {}

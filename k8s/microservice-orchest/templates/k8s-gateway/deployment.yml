@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: k8s-gateway
+  name: k8s-gateway
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-gateway
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: k8s-gateway
+    spec:
+      containers:
+      - image: hardwareguru-api-gateway:latest
+        name: hardwareguru-api-gateway
+        resources: {}
+status: {}

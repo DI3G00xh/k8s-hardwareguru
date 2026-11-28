@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: k8s-auth-service
+  name: k8s-auth-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-auth-service
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: k8s-auth-service
+    spec:
+      containers:
+      - image: hardwareguru-auth-service:latest
+        name: hardwareguru-auth-service
+        resources: {}
+status: {}

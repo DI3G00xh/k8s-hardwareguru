@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: k8s-catalogo-service
+  name: k8s-catalogo-service
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-catalogo-service
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: k8s-catalogo-service
+    spec:
+      containers:
+      - image: hardwareguru-catalogo-catalogo:latest
+        name: hardwareguru-catalogo-catalogo
+        resources: {}
+status: {}

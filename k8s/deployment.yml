@@ -1,0 +1,22 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    app: k8s-MCP
+  name: k8s-MCP
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: k8s-MCP
+  strategy: {}
+  template:
+    metadata:
+      labels:
+        app: k8s-MCP
+    spec:
+      containers:
+      - image: hardwareguru-mcp-server:latest
+        name: hardwareguru-mcp-server
+        resources: {}
+status: {}
