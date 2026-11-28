@@ -1,22 +1,55 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: auth-service
   labels:
-    app: k8s-auth-service
-  name: k8s-auth-service
+    app: auth-service
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: k8s-auth-service
-  strategy: {}
+      app: auth-service
   template:
     metadata:
       labels:
-        app: k8s-auth-service
+        app: auth-service
     spec:
       containers:
-      - image: hardwareguru-auth-service:latest
-        name: hardwareguru-auth-service
-        resources: {}
-status: {}
+        - name: auth-service
+          image: hardwareguru-auth-service:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 4000
+          env:
+            - name: PORT
+              value: "4000"
+            - name: DB_HOST
+              value: "postgres-service"
+            - name: DB_PORT
+              value: "5432"
+            - name: DB_USER
+              value: "postgres"
+            - name: DB_NAME
+              value: "hardwareguru_users"
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hardwareguru-secrets
+                  key: POSTGRES_PASSWORD
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hardwareguru-secrets
+                  key: JWT_SECRET
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: auth-service
+spec:
+  type: ClusterIP
+  selector:
+    app: auth-service
+  ports:
+    - port: 4000
+      targetPort: 4000

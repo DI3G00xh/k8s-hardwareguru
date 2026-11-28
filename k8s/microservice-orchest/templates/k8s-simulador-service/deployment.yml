@@ -1,22 +1,49 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: simulador
   labels:
-    app: k8s-simulador-service
-  name: k8s-simulador-service
+    app: simulador
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: k8s-simulador-service
-  strategy: {}
+      app: simulador
   template:
     metadata:
       labels:
-        app: k8s-simulador-service
+        app: simulador
     spec:
       containers:
-      - image: hardwareguru-simulador:latest
-        name: hardwareguru-simulador
-        resources: {}
-status: {}
+        - name: simulador
+          image: hardwareguru-simulador:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8081
+            - containerPort: 9090
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: "jdbc:postgresql://postgres-service:5432/hardwareguru_sim"
+            - name: SPRING_DATASOURCE_USERNAME
+              value: "postgres"
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hardwareguru-secrets
+                  key: POSTGRES_PASSWORD
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: simulador-service
+spec:
+  type: ClusterIP
+  selector:
+    app: simulador
+  ports:
+    - name: rest
+      port: 8081
+      targetPort: 8081
+    - name: grpc
+      port: 9090
+      targetPort: 9090

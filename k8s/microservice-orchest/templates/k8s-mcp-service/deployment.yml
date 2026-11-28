@@ -1,0 +1,50 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcp-server
+  labels:
+    app: mcp-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcp-server
+  template:
+    metadata:
+      labels:
+        app: mcp-server
+    spec:
+      containers:
+        - name: mcp-server
+          image: hardwareguru-mcp-server:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3001
+          env:
+            - name: PORT
+              value: "3001"
+            - name: SIMULADOR_GRPC_URL
+              value: "simulador-service:9090"
+            - name: SIMULADOR_REST_URL
+              value: "http://simulador-service:8081"
+            - name: CATALOGO_GRPC_URL
+              value: "catalogo-service:50051"
+            - name: GEMINI_MODEL
+              value: "gemini-2.5-flash"
+            - name: GEMINI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: hardwareguru-secrets
+                  key: GEMINI_API_KEY
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mcp-service
+spec:
+  type: ClusterIP
+  selector:
+    app: mcp-server
+  ports:
+    - port: 3001
+      targetPort: 3001

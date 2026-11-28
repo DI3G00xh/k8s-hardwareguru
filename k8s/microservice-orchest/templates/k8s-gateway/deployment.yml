@@ -1,22 +1,54 @@
 apiVersion: apps/v1
 kind: Deployment
 metadata:
+  name: gateway
   labels:
-    app: k8s-gateway
-  name: k8s-gateway
+    app: gateway
 spec:
   replicas: 1
   selector:
     matchLabels:
-      app: k8s-gateway
-  strategy: {}
+      app: gateway
   template:
     metadata:
       labels:
-        app: k8s-gateway
+        app: gateway
     spec:
       containers:
-      - image: hardwareguru-api-gateway:latest
-        name: hardwareguru-api-gateway
-        resources: {}
-status: {}
+        - name: gateway
+          image: hardwareguru-gateway:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: AUTH_SERVICE_URL
+              value: "http://auth-service:4000"
+            - name: MCP_SERVICE_URL
+              value: "http://mcp-service:3001"
+            - name: SIMULADOR_GRPC_URL
+              value: "simulador-service:9090"
+            - name: SIMULADOR_REST_URL
+              value: "http://simulador-service:8081"
+            - name: CATALOGO_GRPC_URL
+              value: "catalogo-service:50051"
+            - name: ALERTS_SERVICE_URL
+              value: "http://alertas-service:8080"
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: hardwareguru-secrets
+                  key: JWT_SECRET
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: gateway-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: gateway
+  ports:
+    - port: 3000
+      targetPort: 3000
