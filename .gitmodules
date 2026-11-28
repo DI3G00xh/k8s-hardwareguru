@@ -1,0 +1,18 @@
+[submodule "gateway"]
+	path = gateway
+	url = https://github.com/DI3G00xh/hardwareguru-api-gateway
+[submodule "catalogo-microservice"]
+	path = catalogo-microservice
+	url = https://github.com/DI3G00xh/hardwareguru-catalogo
+[submodule "alertas-microservice"]
+	path = alertas-microservice
+	url = https://github.com/lavaca777/hardwareguru-alerts-service
+[submodule "simulador-microservice"]
+	path = simulador-microservice
+	url = https://github.com/Leomax43/Taller2-Arquitectura-1-Microservicio-Simulador.git
+[submodule "auth-microservice"]
+	path = auth-microservice
+	url = https://github.com/Leomax43/Taller2-Arquitectura-3-Auth-Service.git
+[submodule "MCP"]
+	path = MCP
+	url = https://github.com/Leomax43/Taller2-Arquitectura-2-MCP-Server.git
