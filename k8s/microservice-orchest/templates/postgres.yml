@@ -6,6 +6,8 @@ data:
   init.sql: |
     CREATE DATABASE hardwareguru_sim;
     CREATE DATABASE hardwareguru_users;
+    CREATE DATABASE hardwareguru_catalogo;
+    CREATE DATABASE hardwareguru_alerts;
 ---
 apiVersion: apps/v1
 kind: Deployment

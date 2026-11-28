@@ -14,12 +14,36 @@ spec:
       labels:
         app: alertas
     spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:15-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until pg_isready -h postgres-service -p 5432 -U postgres; do echo "Esperando a PostgreSQL..."; sleep 2; done
       containers:
         - name: alertas
           image: hardwareguru-alerts-service-alerts-api:latest
           imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8080
+          env:
+            - name: ASPNETCORE_URLS
+              value: "http://+:8080"
+            - name: ASPNETCORE_ENVIRONMENT
+              value: "Production"
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: hardwareguru-secrets
+                  key: POSTGRES_PASSWORD
+            - name: ConnectionStrings__Postgres
+              value: "Host=postgres-service;Port=5432;Database=hardwareguru_alerts;Username=postgres;Password=$(POSTGRES_PASSWORD)"
+            - name: Database__ApplyMigrations
+              value: "true"
+            - name: Kafka__Enabled
+              value: "false"
 ---
 apiVersion: v1
 kind: Service

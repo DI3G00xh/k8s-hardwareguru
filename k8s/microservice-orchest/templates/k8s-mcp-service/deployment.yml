@@ -30,7 +30,7 @@ spec:
             - name: CATALOGO_GRPC_URL
               value: "catalogo-service:50051"
             - name: GEMINI_MODEL
-              value: "gemini-2.5-flash"
+              value: "gemini-3-flash-preview"
             - name: GEMINI_API_KEY
               valueFrom:
                 secretKeyRef:

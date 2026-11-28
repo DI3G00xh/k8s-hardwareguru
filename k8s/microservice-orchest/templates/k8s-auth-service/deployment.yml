@@ -14,6 +14,14 @@ spec:
       labels:
         app: auth-service
     spec:
+      initContainers:
+        - name: wait-for-postgres
+          image: postgres:15-alpine
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - until pg_isready -h postgres-service -p 5432 -U postgres; do echo "Esperando a PostgreSQL..."; sleep 2; done
       containers:
         - name: auth-service
           image: hardwareguru-auth-service:latest

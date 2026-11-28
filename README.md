@@ -1,72 +1,152 @@
-# k8s-hardwareguru
-microservicios de hardwareguru orquestado en kubernetes
+# HardwareGuru - Orquestación en Kubernetes (`k8s-hardwareguru`)
 
-## Dev
+Repositorio central de infraestructura para desplegar y orquestar el ecosistema de microservicios de **HardwareGuru** en **Kubernetes** utilizando **Helm** y **Git Submodules**.
 
-1. Clonar el repositorio
-2. Crear un .env basado en el .env.template
-3. Ejecutar el comando `git submodule update --init --recursive` para reconstruir los sub-módulos
-4. Ejecutar el comando `docker compose up --build`
+---
 
+## 1. Arquitectura Desplegada en el Clúster
 
-### Pasos para crear los Git Submodules
+El Helm Chart (`k8s/microservice-orchest`) levanta automáticamente **7 Pods** y sus respectivos **Services** dentro del clúster:
 
-1. Crear un nuevo repositorio en GitHub
-2. Clonar el repositorio en la máquina local
-3. Añadir el submodule, donde `repository_url` es la url del repositorio y `directory_name` es el nombre de la carpeta donde quieres que se guarde el sub-módulo (no debe de existir en el proyecto)
+| Servicio K8s | Tipo | Puerto(s) | Imagen Docker Local | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `gateway-service` | `LoadBalancer` | `3000` | `hardwareguru-gateway:latest` | Punto de entrada único (NestJS) expuesto en `localhost:3000` |
+| `auth-service` | `ClusterIP` | `4000` | `hardwareguru-auth-service:latest` | Autenticación, registro y emisión de JWT (Node.js) |
+| `mcp-service` | `ClusterIP` | `3001` | `hardwareguru-mcp-server:latest` | Agente de IA con Gemini y 7 tools (Node.js) |
+| `simulador-service` | `ClusterIP` | `8081`, `9090` | `hardwareguru-simulador:latest` | Motor de simulación gRPC + persistencia REST (Java) |
+| `catalogo-service` | `ClusterIP` | `50051` | `hardwareguru-catalogo-catalogo:latest` | Catálogo de componentes y compatibilidad gRPC (Go) |
+| `alertas-service` | `ClusterIP` | `8080` | `hardwareguru-alerts-service-alerts-api:latest` | Servicio de alertas y notificaciones (.NET) |
+| `postgres-service` | `ClusterIP` | `5432` | `postgres:15-alpine` | PostgreSQL con creación automática de `hardwareguru_sim`, `hardwareguru_users` y `hardwareguru_catalogo` |
+
+---
+
+## 2. Requisitos Previos
+
+* **Docker Desktop** con **Kubernetes activado** (`Settings > Kubernetes > Enable Kubernetes`).
+* **`kubectl`** (incluido con Docker Desktop).
+* **`helm`** v3 o superior (en Windows: `winget install Helm.Helm`).
+* **Git** para inicializar los submódulos.
+
+Verifica que tu entorno esté listo:
+```bash
+kubectl get nodes
+helm version
 ```
-git submodule add <repository_url> <directory_name>
-```
-4. Añadir los cambios al repositorio (git add, git commit, git push)
-Ej:
-```
-git add .
-git commit -m "Add submodule"
-git push
-```
-5. Inicializar y actualizar Sub-módulos, cuando alguien clona el repositorio por primera vez, debe de ejecutar el siguiente comando para inicializar y actualizar los sub-módulos
-```
+
+---
+
+## 3. Guía de Despliegue Paso a Paso
+
+### Paso 1: Clonar el repositorio e inicializar submódulos
+```bash
+git clone <url-de-k8s-hardwareguru>
+cd k8s-hardwareguru
 git submodule update --init --recursive
 ```
-6. Para actualizar las referencias de los sub-módulos
-```
-git submodule update --remote
-```
 
+### Paso 2: Construir las imágenes Docker locales
+Cada microservicio se construye localmente para que Kubernetes las tome mediante `imagePullPolicy: IfNotPresent`:
 
-## Importante
-Si se trabaja en el repositorio que tiene los sub-módulos, **primero actualizar y hacer push** en el sub-módulo y **después** en el repositorio principal. 
-
-Si se hace al revés, se perderán las referencias de los sub-módulos en el repositorio principal y tendremos que resolver conflictos.
-
-
-
-
-### Helm commands
-
-* Crear configuración `helm create <nombre>`
-* Aplicar configuración inicial: `helm install <nombre> .`
-* Aplicar actualizaciones: `helm upgrade <nombre> .`
-
-# K8s commands
-
-* Obtener pods, deployments y services: `kubectl get <pods | deployments | services>`
-* Revisar todos pods: `kubectl describe pods`
-* Revisar un pod: `kubectl describe pod <nombre>`
-* Eliminar pod: `kubectl delete pod <nombre>`
-* Revisar logs: `kubectl logs <nombre>`
-
-
-
-# Crear deployment:
-```
-kubectl create deployment <nombre> --image=<registro/url/imagen> --dry-run=client -o yaml > deployment.yml
+```bash
+docker build -t hardwareguru-gateway:latest ./gateway
+docker build -t hardwareguru-auth-service:latest ./auth-microservice
+docker build -t hardwareguru-mcp-server:latest ./MCP
+docker build -t hardwareguru-simulador:latest ./simulador-microservice
+docker build -t hardwareguru-catalogo-catalogo:latest ./catalogo-microservice
+docker build -t hardwareguru-alerts-service-alerts-api:latest ./alertas-microservice
 ```
 
-# Crear service
+### Paso 3: Configurar los secretos (`secrets.yml`)
+Edita el archivo `k8s/microservice-orchest/templates/secrets.yml` y reemplaza `"TU_API_KEY_AQUI"` por tu clave real de Google Gemini:
+
+```yaml
+stringData:
+  POSTGRES_PASSWORD: "adminpassword"
+  JWT_SECRET: "super_secreto_hardwareguru_2026"
+  GEMINI_API_KEY: "tu_api_key_real_de_gemini"
 ```
-kubectl create service clusterip <nombre> --tcp=<8888> --dry-run=client -o yaml > service.yml 
-**kubectl create service nodeport <nombre> --tcp=<3000> --dry-run=client -o yaml > service.yml**
+> **Seguridad:** Nunca hagas commit ni push de tu `GEMINI_API_KEY` real al repositorio.
+
+### Paso 4: Desplegar con Helm
+```bash
+cd k8s/microservice-orchest
+helm install hardwareguru .
 ```
-* **clusterip**: solo se puede acceder desde dentro del cluster
-* **nodeport**: se puede acceder desde fuera del cluster
+
+### Paso 5: Verificar el estado del clúster
+```bash
+# Todos los pods deben aparecer en estado Running (1/1)
+kubectl get pods
+
+# Verificar que gateway-service exponga el puerto 3000
+kubectl get services
+
+# Probar el healthcheck del API Gateway
+curl http://localhost:3000/api/health
+```
+Respuesta esperada:
+```json
+{"status":"ok","service":"hardwareguru-api-gateway"}
+```
+
+---
+
+## 4. Actualización y Limpieza con Helm
+
+* **Aplicar cambios tras modificar algún YAML:**
+  ```bash
+  helm upgrade hardwareguru .
+  ```
+* **Desinstalar todo el despliegue (útil para reiniciar la BD desde cero):**
+  ```bash
+  helm uninstall hardwareguru
+  ```
+
+---
+
+## 5. Manejo de Git Submodules
+
+### Comandos principales
+* **Agregar un nuevo submódulo (por ejemplo, el Frontend):**
+  ```bash
+  git submodule add <repository_url> <directory_name>
+  git add .
+  git commit -m "Add submodule"
+  git push
+  ```
+* **Inicializar submódulos al clonar por primera vez:**
+  ```bash
+  git submodule update --init --recursive
+  ```
+* **Traer los últimos commits de todos los submódulos:**
+  ```bash
+  git submodule update --remote
+  ```
+
+### Regla Importante
+Si haces cambios dentro de un submódulo, **primero haz commit y push dentro del submódulo** y **después** actualiza la referencia en este repositorio principal (`k8s-hardwareguru`). Hacerlo al revés puede dejar referencias rotas o conflictos.
+
+---
+
+## 6. Comandos Útiles de Kubernetes (`kubectl`)
+
+* Ver pods, deployments y services:
+  ```bash
+  kubectl get pods
+  kubectl get deployments
+  kubectl get services
+  ```
+* Ver los logs de un microservicio en tiempo real:
+  ```bash
+  kubectl logs -l app=gateway -f
+  kubectl logs -l app=mcp-server -f
+  kubectl logs -l app=simulador -f
+  ```
+* Inspeccionar detalles o errores de un pod:
+  ```bash
+  kubectl describe pod <nombre-del-pod>
+  ```
+* Reiniciar un pod específico (el Deployment creará uno nuevo automáticamente):
+  ```bash
+  kubectl delete pod <nombre-del-pod>
+  ```
