@@ -9,6 +9,19 @@ data:
     CREATE DATABASE hardwareguru_catalogo;
     CREATE DATABASE hardwareguru_alerts;
 ---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: hardwareguru-postgres-data
+  annotations:
+    helm.sh/resource-policy: keep
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+---
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -17,6 +30,8 @@ metadata:
     app: postgres
 spec:
   replicas: 1
+  strategy:
+    type: Recreate
   selector:
     matchLabels:
       app: postgres
@@ -40,9 +55,14 @@ spec:
                   name: hardwareguru-secrets
                   key: POSTGRES_PASSWORD
           volumeMounts:
+            - name: postgres-data
+              mountPath: /var/lib/postgresql/data
             - name: init-sql
               mountPath: /docker-entrypoint-initdb.d
       volumes:
+        - name: postgres-data
+          persistentVolumeClaim:
+            claimName: hardwareguru-postgres-data
         - name: init-sql
           configMap:
             name: postgres-init-sql
