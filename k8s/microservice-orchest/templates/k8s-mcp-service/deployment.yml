@@ -29,6 +29,12 @@ spec:
               value: "http://simulador-service:8081"
             - name: CATALOGO_GRPC_URL
               value: "catalogo-service:50051"
+            - name: KAFKA_BROKERS
+              value: "kafka-service:29092"
+            - name: KAFKA_CLIENT_ID
+              value: "mcp-server-producer"
+            - name: KAFKA_TOPIC
+              value: "builds_guardadas"
             - name: GEMINI_MODEL
               value: "gemini-3-flash-preview"
             - name: GEMINI_API_KEY
