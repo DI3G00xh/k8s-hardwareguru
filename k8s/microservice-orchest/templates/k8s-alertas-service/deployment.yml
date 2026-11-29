@@ -43,7 +43,21 @@ spec:
             - name: Database__ApplyMigrations
               value: "true"
             - name: Kafka__Enabled
-              value: "false"
+              value: "true"
+            - name: Kafka__BootstrapServers
+              value: "kafka-service:29092"
+            - name: Kafka__Topic
+              value: "builds_guardadas"
+            - name: Kafka__GroupId
+              value: "alerts-service"
+            - name: Kafka__AllowAutoCreateTopics
+              value: "true"
+            - name: Kafka__MaxProcessingRetries
+              value: "3"
+            - name: Kafka__RetryDelayMs
+              value: "1000"
+            - name: Kafka__ReconnectDelayMs
+              value: "5000"
 ---
 apiVersion: v1
 kind: Service
